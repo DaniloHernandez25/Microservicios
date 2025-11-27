@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microservicios CRUD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 8px 15px;
+            font-size: 12px;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 8px 15px;
+            font-size: 12px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .sections {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Gestión de Microservicios</h1>
+
+        <div class="sections">
+            <!-- Sección Productos -->
+            <div class="section">
+                <h2>📦 Productos</h2>
+                <div id="productMessage"></div>
+                <form id="productForm">
+                    <div class="form-group">
+                        <label for="productName">Nombre del Producto</label>
+                        <input type="text" id="productName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productPrice">Precio</label>
+                        <input type="number" id="productPrice" step="0.01" required>
+                    </div>
+                    <input type="hidden" id="productId">
+                    <button type="submit" id="productBtn">Crear Producto</button>
+                    <button type="button" id="cancelProductBtn" style="display:none; background: #6c757d;">Cancelar</button>
+                </form>
+            </div>
+
+            <!-- Sección Órdenes -->
+            <div class="section">
+                <h2>🛒 Órdenes</h2>
+                <div id="orderMessage"></div>
+                <form id="orderForm">
+                    <div class="form-group">
+                        <label for="orderProduct">Seleccionar Producto</label>
+                        <select id="orderProduct" required>
+                            <option value="">-- Seleccione un producto --</option>
+                        </select>
+                    </div>
+                    <button type="submit">Crear Orden</button>
+                </form>
+            </div>
+
+            <!-- Tabla de Productos -->
+            <div class="section full-width">
+                <h2>Lista de Productos</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Precio</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabla de Órdenes -->
+            <div class="section full-width">
+                <h2>Lista de Órdenes</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Producto</th>
+                                <th>Precio</th>
+                                <th>Fecha</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_PRODUCTS = 'http://localhost:3001';
+        const API_ORDERS = 'http://localhost:3002';
+
+        let editingProductId = null;
+
+        // Función para mostrar mensajes
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = `<div class="message ${type}">${message}</div>`;
+            setTimeout(() => el.innerHTML = '', 3000);
+        }
+
+        // CRUD Productos
+        async function loadProducts() {
+            try {
+                const response = await fetch(`${API_PRODUCTS}/products`);
+                const products = await response.json();
+                
+                const tbody = document.getElementById('productsTable');
+                tbody.innerHTML = products.map(p => `
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>${p.name}</td>
+                        <td>$${p.price.toFixed(2)}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editProduct(${p.id}, '${p.name}', ${p.price})">Editar</button>
+                            <button class="btn-delete" onclick="deleteProduct(${p.id})">Eliminar</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                // Actualizar select de órdenes
+                const select = document.getElementById('orderProduct');
+                select.innerHTML = '<option value="">-- Seleccione un producto --</option>' +
+                    products.map(p => `<option value="${p.id}">${p.name} - $${p.price}</option>`).join('');
+            } catch (error) {
+                showMessage('productMessage', 'Error al cargar productos', 'error');
+            }
+        }
+
+        function editProduct(id, name, price) {
+            editingProductId = id;
+            document.getElementById('productId').value = id;
+            document.getElementById('productName').value = name;
+            document.getElementById('productPrice').value = price;
+            document.getElementById('productBtn').textContent = 'Actualizar Producto';
+            document.getElementById('cancelProductBtn').style.display = 'inline-block';
+        }
+
+        function cancelEdit() {
+            editingProductId = null;
+            document.getElementById('productForm').reset();
+            document.getElementById('productBtn').textContent = 'Crear Producto';
+            document.getElementById('cancelProductBtn').style.display = 'none';
+        }
+
+        document.getElementById('cancelProductBtn').addEventListener('click', cancelEdit);
+
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('productName').value;
+            const price = document.getElementById('productPrice').value;
+
+            try {
+                if (editingProductId) {
+                    // Actualizar
+                    await fetch(`${API_PRODUCTS}/products/${editingProductId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, price })
+                    });
+                    showMessage('productMessage', 'Producto actualizado exitosamente', 'success');
+                    cancelEdit();
+                } else {
+                    // Crear
+                    await fetch(`${API_PRODUCTS}/products`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, price })
+                    });
+                    showMessage('productMessage', 'Producto creado exitosamente', 'success');
+                    document.getElementById('productForm').reset();
+                }
+                
+                loadProducts();
+            } catch (error) {
+                showMessage('productMessage', 'Error al guardar producto', 'error');
+            }
+        });
+
+        async function deleteProduct(id) {
+            if (!confirm('¿Estás seguro de eliminar este producto?')) return;
+
+            try {
+                await fetch(`${API_PRODUCTS}/products/${id}`, { method: 'DELETE' });
+                showMessage('productMessage', 'Producto eliminado exitosamente', 'success');
+                loadProducts();
+            } catch (error) {
+                showMessage('productMessage', 'Error al eliminar producto', 'error');
+            }
+        }
+
+        // CRUD Órdenes
+        async function loadOrders() {
+            try {
+                const response = await fetch(`${API_ORDERS}/orders`);
+                const orders = await response.json();
+                
+                const tbody = document.getElementById('ordersTable');
+                tbody.innerHTML = orders.map(o => `
+                    <tr>
+                        <td>${o.id}</td>
+                        <td>${o.product.name}</td>
+                        <td>$${o.product.price.toFixed(2)}</td>
+                        <td>${new Date(o.date).toLocaleString()}</td>
+                        <td>
+                            <button class="btn-delete" onclick="deleteOrder(${o.id})">Eliminar</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                showMessage('orderMessage', 'Error al cargar órdenes', 'error');
+            }
+        }
+
+        document.getElementById('orderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const productId = parseInt(document.getElementById('orderProduct').value);
+
+            try {
+                await fetch(`${API_ORDERS}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId })
+                });
+                
+                showMessage('orderMessage', 'Orden creada exitosamente', 'success');
+                document.getElementById('orderForm').reset();
+                loadOrders();
+            } catch (error) {
+                showMessage('orderMessage', 'Error al crear orden', 'error');
+            }
+        });
+
+        async function deleteOrder(id) {
+            if (!confirm('¿Estás seguro de eliminar esta orden?')) return;
+
+            try {
+                await fetch(`${API_ORDERS}/orders/${id}`, { method: 'DELETE' });
+                showMessage('orderMessage', 'Orden eliminada exitosamente', 'success');
+                loadOrders();
+            } catch (error) {
+                showMessage('orderMessage', 'Error al eliminar orden', 'error');
+            }
+        }
+
+        // Cargar datos al iniciar
+        loadProducts();
+        loadOrders();
+    </script>
+</body>
+</html>
